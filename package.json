@@ -1,0 +1,35 @@
+{
+  "name": "lookiale-vision-assistant",
+  "version": "4.2.0",
+  "description": "Lookiale v4.2.0 — Assistente visivo autonomo con OCR diretto multi-stadio, prossimità NEAR/MID/FAR con Optical Flow e torcia automatica intelligente.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "start:https": "node server.mjs --https",
+    "start:py": "python3 server.py",
+    "start:py-https": "python3 server.py --https",
+    "check": "node --check app.js && node --check config.js && node --check sw.js && node --check server.mjs && for f in js/modules/*.js; do node --check \"$f\" || exit 1; done"
+  },
+  "keywords": [
+    "lookiale",
+    "accessibility",
+    "assistive-tech",
+    "zero-ui",
+    "autonomous-vision",
+    "computer-vision",
+    "kalman-filter",
+    "bytetrack",
+    "tensorflowjs",
+    "mediapipe",
+    "transformersjs",
+    "tesseractjs",
+    "web-speech-api",
+    "spatial-audio",
+    "pwa"
+  ],
+  "author": "Lookiale Team (Università del Salento)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

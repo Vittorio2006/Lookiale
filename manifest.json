@@ -1,0 +1,43 @@
+{
+  "name": "Lookiale 4.2 — Visione Autonoma AI",
+  "short_name": "Lookiale",
+  "description": "Lookiale v4.2.0 — Assistente visivo autonomo con OCR diretto multi-stadio, prossimità NEAR/MID/FAR con optical flow e torcia intelligente.",
+  "version": "4.2.0",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "portrait",
+  "background_color": "#0D1526",
+  "theme_color": "#0D1526",
+  "lang": "it-IT",
+  "categories": [
+    "accessibility",
+    "navigation",
+    "utilities",
+    "medical"
+  ],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

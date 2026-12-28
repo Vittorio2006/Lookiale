@@ -1,0 +1,27 @@
+# Certificati HTTPS locali (generati da server.py / server.mjs)
+cert.pem
+key.pem
+*.pem
+*.key
+
+# Dipendenze e cache
+node_modules/
+__pycache__/
+*.py[cod]
+*$py.class
+.cache/
+
+# Log e file temporanei
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# File di sistema e IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

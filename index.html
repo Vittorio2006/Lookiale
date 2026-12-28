@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D1526" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Lookiale v4.2.0 — Assistente visivo autonomo con OCR diretto multi-stadio, prossimità NEAR/MID/FAR, optical flow, torcia intelligente e pulsante di arresto completo." />
+  <title>Lookiale</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=4.12" />
+</head>
+<body>
+  <!-- Canale prioritario screen reader (TalkBack / VoiceOver) -->
+  <div id="ariaLiveRegion" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <!-- Stage full-screen minimale: unico controllo visivo = arresto / riattivazione -->
+  <main id="appStage" class="fullscreen-stage" role="application" aria-label="Lookiale assistente visivo autonomo. Parla liberamente per chiedere cosa vedi, leggere testo o cercare oggetti.">
+    <video
+      id="cameraFeed"
+      class="camera-feed"
+      autoplay
+      playsinline
+      muted
+      aria-label="Flusso video fotocamera posteriore"
+    ></video>
+
+    <canvas id="overlayCanvas" class="overlay-canvas" aria-hidden="true"></canvas>
+
+    <!-- Micro-indicatore luminoso passivo di stato (non interattivo) -->
+    <div id="brandPulse" class="brand-pulse" data-state="boot" aria-hidden="true"></div>
+
+    <!-- UNICO pulsante visibile: arresto completo / riattivazione di Lookiale -->
+    <button
+      id="powerToggleBtn"
+      type="button"
+      class="power-toggle-btn"
+      data-state="active"
+      aria-label="Arresta completamente Lookiale"
+      aria-pressed="false"
+      title="Arresta Lookiale"
+    >
+      <svg class="icon-stop" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+        <rect x="6" y="6" width="12" height="12" rx="2.5"></rect>
+      </svg>
+      <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+        <path d="M8 5.5v13l10.5-6.5L8 5.5z"></path>
+      </svg>
+    </button>
+
+    <!-- Stato arrestato discreto (solo informativo quando fotocamera rilasciata) -->
+    <div id="stoppedBanner" class="stopped-banner" data-visible="false" role="status" aria-live="polite">
+      Lookiale è arrestato. Fotocamera e processi AI disattivati.
+    </div>
+
+    <!-- Sottotitolo vocale effimero a scomparsa automatica (solo lettura, non cliccabile) -->
+    <div id="captionWhisper" class="caption-whisper" data-level="0" data-visible="false" aria-hidden="true"></div>
+
+    <!-- Schermata di avvio minimale con logo ufficiale; svanisce automaticamente a camera attiva -->
+    <div id="bootOverlay" class="boot-overlay" data-phase="boot">
+      <div class="boot-logo-plate">
+        <img
+          src="./assets/lookiale-logo.png"
+          alt="Lookiale"
+          class="boot-logo-img"
+          width="880"
+          height="207"
+          decoding="async"
+        />
+      </div>
+      <p id="bootHint" class="boot-hint">Avvio visione autonoma…</p>
+    </div>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
