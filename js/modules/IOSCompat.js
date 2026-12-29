@@ -17,6 +17,7 @@ export function showStartGate(app) {
     unlock.volume = 0;
     window.speechSynthesis?.speak(unlock);
     app.orchestrator.alerts.unlockAudio();
+    window.DeviceMotionEvent?.requestPermission?.().catch(() => {});
     if (app.voice.supported) app.voice.start();
     app._boot();
   });

@@ -4,7 +4,7 @@
  * Non intercetta le chiamate verso CDN esterne dei modelli AI.
  */
 
-const CACHE_NAME = 'lookiale-shell-v4.15.2';
+const CACHE_NAME = 'lookiale-shell-v4.16.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -45,6 +45,7 @@ const APP_SHELL = [
   './js/modules/IOSCompat.js',
   './js/modules/DepthGuard.js',
   './js/modules/Director.js',
+  './js/modules/MotionSensor.js',
   './js/modules/HelpDialog.js',
   './js/modules/depth.worker.js',
   './js/modules/FrontObstacle.js',

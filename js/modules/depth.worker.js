@@ -25,8 +25,22 @@ self.onmessage = async ({ data: rgba }) => {
     const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, 256, 256]) });
     const o = out[session.outputNames[0]].data;
     const ground = median(o, 40, 216, 225, 256) || 1;
+    // Palo: striscia verticale stretta, molto più vicina di ciò che ha ai lati
+    const hits = [];
+    for (let x = 40; x < 216; x += 1) {
+      let n = 0;
+      for (let y = 50; y < 175; y += 3) if (o[y * 256 + x] > Math.max(o[y * 256 + x - 24], o[y * 256 + x + 24]) * 1.18 + 15) n += 1;
+      if (n > 27) hits.push(x);
+    }
+    let pole = null;
+    if (hits.length >= 3 && hits.length <= 45) {
+      const x = hits[hits.length >> 1];
+      if (median(o, x - 2, x + 3, 50, 175) / ground >= 0.45) pole = x / 256;
+    }
+    const map = new Float32Array(4096);
+    for (let i = 0; i < 4096; i += 1) map[i] = o[((i >> 6) * 4 + 2) * 256 + (i & 63) * 4 + 2];
     // Sinistra, centro e destra del corridoio di cammino
-    self.postMessage({ columns: [40, 99, 158].map((x) => median(o, x, x + 58, 60, 170) / ground) });
+    self.postMessage({ columns: [40, 99, 158].map((x) => median(o, x, x + 58, 60, 170) / ground), pole, map }, [map.buffer]);
   } catch (err) {
     self.postMessage({ error: String(err?.message || err) });
   }

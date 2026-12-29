@@ -37,9 +37,10 @@ import { agreement, splitIntoChunks } from './TextAssistant.js';
 import { Navigator } from './Navigator.js';
 import { FrontObstacle } from './FrontObstacle.js';
 import { isIOS } from './IOSCompat.js';
-import { DepthGuard } from './DepthGuard.js';
+import { DepthGuard, isFlat } from './DepthGuard.js';
 import { decide } from './Director.js';
 import { HelpDialog } from './HelpDialog.js';
+import { MotionSensor, isCrossing } from './MotionSensor.js';
 import { StorageManager } from './StorageManager.js';
 import { UIController } from './UIController.js';
 
@@ -120,6 +121,7 @@ export class AutonomousVisionOrchestrator {
     this.sawClear = false;
     setInterval(() => this._flushTorch(), 1000);
     this.front = new FrontObstacle();
+    this.motion = new MotionSensor();
     this.help = new HelpDialog({ speech: this.speech, onCommand: (intent) => this.handleVoiceIntent(intent) });
     this.depthGuard = new DepthGuard((kind) => this._onDepth(kind));
     this.lastIndoorAt = -1e9;
@@ -448,6 +450,10 @@ export class AutonomousVisionOrchestrator {
       if (activeTracks.some((t) => /^(chair|laptop|keyboard|couch|bed|tv|dining table|refrigerator|toilet|oven|sink|microwave)$/.test(t.className))) {
         this.lastIndoorAt = nowMs;
       }
+      const walking = this.motion.walking(nowMs);
+      const background = flow?.dtSec ? flow.globalMotion.dx / this.opticalFlow.width / flow.dtSec : 0;
+      this.lastTracks = activeTracks;
+      this.frameWidth = dims.width;
       const evaluations = activeTracks.map((track) => {
         const flowInfo = this.opticalFlow.sampleBoxFlow(track.bbox, dims.width, dims.height);
         const sp = this.spatial.analyze(
@@ -460,7 +466,26 @@ export class AutonomousVisionOrchestrator {
           flowInfo
         );
         const textOverlaps = this.lastTextRegions.some((r) => regionsOverlapBox(r.bbox, track.bbox));
+        // Se cammino io, un veicolo che si ingrandisce non è per forza in movimento
+        const vehicle = /^(car|truck|bus|motorcycle|bicycle|train)$/.test(track.className);
+        const parked = vehicle && !isCrossing(track, dims.width, background, nowMs) && walking === true;
+        if (parked) { sp.approaching = false; sp.fastApproach = false; }
         const ob = this.obstacles.evaluate(track, sp, { textOverlaps });
+        if (parked) {
+          ob.level = Math.min(ob.level, 2);
+          ob.isSafetyHazard = false;
+          ob.messageIt = String(ob.messageIt || '').replace(/^Stop! /, '');
+          // Un veicolo fermo si annuncia una volta, non in continuazione
+          if (nowMs - (track.parkedSaidAt ?? -1e9) < 30000) ob.shouldAlertAuto = false;
+          else if (ob.shouldAlertAuto) track.parkedSaidAt = nowMs;
+        }
+        // Ombra scambiata per persona: piatta, in basso e riconosciuta con poca sicurezza
+        const guard = this.depthGuard;
+        if (track.className === 'person' && (track.score ?? 1) < 0.75 && guard.map && nowMs - guard.mapAt < 2500) {
+          const [x, y, w, h] = track.bbox;
+          const box = [x / dims.width, y / dims.height, (x + w) / dims.width, (y + h) / dims.height];
+          if (box[3] > 0.7 && isFlat(guard.map, box)) ob.shouldAlertAuto = false;
+        }
         return { track, spatial: sp, obstacle: ob };
       }).sort((a, b) => b.obstacle.priorityScore - a.obstacle.priorityScore);
 
@@ -884,6 +909,16 @@ export class AutonomousVisionOrchestrator {
     if (!kind || !this.running || this.paused || !this.alerts.visionMode || (busyText && !this.sawClear)) return;
     if (this.reading) { this.alerts.beep(6, 0, true); return; }
     const now = performance.now();
+    if (kind.startsWith('pole')) {
+      const x = this.depthGuard.poleX * this.frameWidth;
+      // Una persona in piedi è stretta e verticale: non è un palo
+      if ((this.lastTracks || []).some((t) => t.className === 'person' && x >= t.bbox[0] && x <= t.bbox[0] + t.bbox[2])) return;
+      if (now - (this.poleSaidAt || -1e9) < 8000) return;
+      this.poleSaidAt = now;
+      this.alerts.triggerHaptic(2);
+      this.alerts.notifyCustom(`Attenzione, palo davanti${kind.slice(4)}.`, 3, true);
+      return;
+    }
     this.alerts.beep(6, 0, true);
     this.alerts.triggerHaptic(3);
     if (now - (this.wallSaidAt || -1e9) < 10000) return;
