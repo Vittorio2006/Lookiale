@@ -1,3 +1,4 @@
+import { isEcho } from './TextAssistant.js';
 /**
  * Lookiale v4.1.0 — VoiceAssistantManager
  * Ascolto continuo hands-free in italiano (Web Speech API SpeechRecognition).
@@ -137,21 +138,18 @@ export class VoiceAssistantManager {
       const spoken = `${this.spokenText()} ${this.isReading() ? this.readingText() : ''}`.toLowerCase();
       if (spoken.trim()) {
         const heard = String(latest[0]?.transcript || '').trim().toLowerCase();
-        const word = heard.match(/visione artificiale|non leggere|\b(leggimelo|leggemelo|leggilo|leggimi|leggi|basta|fermati|fermo|ferma|stop)\b/)?.[0]
-          || (heard.split(/\s+/).length <= 2 ? heard : '');
-        // Comandi lunghi (torcia, navigatore) accettati anche mentre parla
-        if (!this.isReading() && latest.isFinal && /cosa (mi )?(puoi|sai) fare|torcia|voglio andare|vorrei andare|portami|navig|andiamo|quanto manca|sono fuori/.test(heard)) {
-          const full = this.parseIntent(heard);
-          if (full && !spoken.includes(heard)) { this.onIntent?.(full); return; }
-        }
-        if (!word || new RegExp(`(^|[^\\p{L}])${word}([^\\p{L}]|$)`, 'u').test(spoken)) return;
-        const stop = /basta|ferm|stop|non leggere/.test(word);
-        if (this.isReading()) {
-          if (stop) this.onIntent?.({ type: 'stopReading', forever: word === 'non leggere' });
+        if (!this.isReading()) {
+          if (!latest.isFinal || heard.split(/\s+/).length > 9) return;
+          const command = this.parseIntent(heard);
+          if (command && command.type !== 'pause' && !isEcho(heard, spoken, this.spokenElapsed?.() ?? 0)) {
+            this.onInterrupt?.();
+            this.onIntent?.(command);
+          }
           return;
         }
-        const command = latest.isFinal && this.parseIntent(word === 'visione artificiale' ? heard : word);
-        if (command) this.onIntent?.(command);
+        const word = heard.match(/non leggere|\b(basta|fermati|fermo|ferma|stop)\b/)?.[0];
+        if (!word || spoken.includes(word)) return;
+        this.onIntent?.({ type: 'stopReading', forever: word === 'non leggere' });
         return;
       }
       if (!latest.isFinal) return;
@@ -302,7 +300,8 @@ export class VoiceAssistantManager {
     if (/(torna alla camera|usa fotocamera|modalità reale|avvia camera)/.test(t)) {
       return { type: 'camera' };
     }
-    if (/^(pausa|fermati|stop|metti in pausa|arresta)$/.test(t)) {
+    if (/^(fermati|stop|arresta)$/.test(t)) return { type: 'stop' };
+    if (/^(metti (lookiale )?in pausa|pausa lookiale)$/.test(t)) {
       return { type: 'pause' };
     }
     if (/^(riprendi|continua|riparti)$/.test(t)) {
@@ -315,11 +314,6 @@ export class VoiceAssistantManager {
     }
     if (/(aiuto|aiutami|comandi|cosa (mi )?(puoi|sai) fare|che cosa fai|come (funzion|ti uso|si usa))/.test(t)) {
       return { type: 'help' };
-    }
-
-    // 8. Pointing
-    if (/(cosa sto indicando|cosa indico|sto indicando)/.test(t)) {
-      return { type: 'pointing' };
     }
 
     // 9. Descrizione ambiente su richiesta

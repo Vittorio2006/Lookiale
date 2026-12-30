@@ -20,7 +20,6 @@
     "kalman-filter",
     "bytetrack",
     "tensorflowjs",
-    "mediapipe",
     "transformersjs",
     "tesseractjs",
     "web-speech-api",

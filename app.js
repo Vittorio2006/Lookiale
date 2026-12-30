@@ -61,6 +61,8 @@ class LookialeAutonomousApp {
     this.health = new HealthMonitor(this.orchestrator);
     this.orchestrator.userSpeaking = () => performance.now() - (this.voice.heardAt ?? -1e9) < 2500;
     this.voice.dialog = this.orchestrator.help;
+    this.voice.spokenElapsed = () => performance.now() - this.orchestrator.speech.lastTextAt;
+    this.voice.onInterrupt = () => { if (this.orchestrator.speech.isSpeaking()) this.orchestrator.speech.cancelAll(); };
     this.orchestrator.help.parse = (text) => this.voice.parseIntent(text);
     this.voice.onUnavailable = () => {
       const { alerts } = this.orchestrator;
@@ -120,6 +122,8 @@ class LookialeAutonomousApp {
   async reactivate() {
     this.hardStopped = false;
     this._updatePowerUI(false);
+    // Su iPhone il microfono va riaperto subito, dentro il tocco
+    if (this.voice?.supported) this.voice.start();
     await this._boot();
   }
 

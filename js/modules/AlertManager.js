@@ -5,7 +5,6 @@ import { decide } from './Director.js';
  * - Object Detection (concentrata sul NEAR FIELD e sui pericoli reali)
  * - OCR / Text Detection (lettura diretta e immediata, senza chiedere il permesso)
  * - Semafori e Segnali stradali
- * - Pointing e richieste vocali utente
  *
  * Filosofia di comunicazione:
  * - FAR FIELD: silenzio assoluto di default (eccezione: veicolo/ostacolo in rapido avvicinamento, semaforo rosso)

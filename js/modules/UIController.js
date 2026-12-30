@@ -107,7 +107,7 @@ export class UIController {
     ctx.stroke();
   }
 
-  renderOverlay(evaluations = [], pointer = null, pointedTrackId = null, backgroundFrame = null, customMatches = []) {
+  renderOverlay(evaluations = [], backgroundFrame = null, customMatches = []) {
     if (!this.ctx || !this.canvas) return;
     const rect = this.canvas.getBoundingClientRect();
     this.ctx.clearRect(0, 0, rect.width, rect.height);
@@ -133,11 +133,10 @@ export class UIController {
       const y = box[1];
       const w = Math.max(4, box[2] - box[0]);
       const h = Math.max(4, box[3] - box[1]);
-      const isPointed = pointedTrackId !== null && track.id === pointedTrackId;
-      const color = isPointed ? BRAND_COLORS.white : (LEVEL_COLOR[obstacle.level] || BRAND_COLORS.routeBlueLight);
+      const color = LEVEL_COLOR[obstacle.level] || BRAND_COLORS.routeBlueLight;
 
       // Opacità più leggera per oggetti FAR sullo sfondo per dare risalto visivo al NEAR FIELD
-      const alpha = (obstacle.level >= 2 || isPointed || spatial.proximityZone === 'NEAR')
+      const alpha = (obstacle.level >= 2 || spatial.proximityZone === 'NEAR')
         ? 1.0
         : (spatial.proximityZone === 'MID' ? 0.68 : 0.36);
       this.ctx.save();
@@ -158,7 +157,7 @@ export class UIController {
         this.ctx.globalAlpha = alpha;
       }
 
-      this._drawCornerBrackets(x, y, w, h, color, obstacle.level >= 2 || isPointed ? 3.5 : 2.2);
+      this._drawCornerBrackets(x, y, w, h, color, obstacle.level >= 2 ? 3.5 : 2.2);
 
       // Pill compatto (label + stato semaforo/segnale + fascia NEAR/MID/FAR)
       const tlState = track.metadata?.trafficLight?.state;
@@ -185,25 +184,6 @@ export class UIController {
       this.ctx.fillStyle = BRAND_COLORS.white;
       this.ctx.fillText(label, x + 8, ly + 16);
       this.ctx.restore();
-    }
-
-    // Raggio di puntamento Pointing & Explore
-    if (pointer) {
-      const origin = this.mapper.videoToViewPoint(pointer.origin.x, pointer.origin.y);
-      const target = this.mapper.videoToViewPoint(pointer.target.x, pointer.target.y);
-      this.ctx.strokeStyle = BRAND_COLORS.routeBlueLight;
-      this.ctx.lineWidth = 3;
-      this.ctx.setLineDash([6, 6]);
-      this.ctx.beginPath();
-      this.ctx.moveTo(origin.x, origin.y);
-      this.ctx.lineTo(target.x, target.y);
-      this.ctx.stroke();
-      this.ctx.setLineDash([]);
-
-      this.ctx.fillStyle = BRAND_COLORS.pinRed;
-      this.ctx.beginPath();
-      this.ctx.arc(target.x, target.y, 9, 0, Math.PI * 2);
-      this.ctx.fill();
     }
 
     // Highlight ricerca vocale OWL-ViT

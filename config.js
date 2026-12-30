@@ -32,9 +32,6 @@ export const CDN_URLS = {
   cocoSsd: 'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js',
   tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js',
   transformers: 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2',
-  mediapipeTasks: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs',
-  mediapipeWasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm',
-  handLandmarkerModel: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 };
 
 export const DEFAULT_CONFIG = {
@@ -55,7 +52,6 @@ export const DEFAULT_CONFIG = {
     maxDetectIntervalMs: 420,
     trafficLightIntervalMs: 320,
     roadSignIntervalMs: 520,
-    pointingIntervalMs: 280,
     depthIntervalMs: 2400,
     autoOcrIntervalMs: 1250,     // Text detection continua indipendente senza impattare detection
     autoTorchIntervalMs: 1000,   // Controllo reattivo e stabilizzato della luminosità
@@ -181,7 +177,6 @@ export const DEFAULT_CONFIG = {
     roadSigns: true,
     spatialAudio: true,
     haptics: true,
-    autoPointing: true,
     autoSceneSummary: false,     // Silenzio di default: descrizione completa su richiesta
     autoTorch: true,
     autoOcr: true,

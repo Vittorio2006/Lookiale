@@ -2,7 +2,7 @@
 
 *Tecnologia invisibile, autonomia concreta.*
 
-Assistente visivo **autonomo full-screen** progettato per persone non vedenti e ipovedenti. Questa release aggiorna in profondità tre aree critiche lasciando invariati il design minimale, il logo ufficiale, il pulsante di arresto/riattivazione completa (`#powerToggleBtn`), tracking Kalman/ByteTrack, semafori, segnaletica, pointing e assistente vocale.
+Assistente visivo **autonomo full-screen** progettato per persone non vedenti e ipovedenti. Questa release aggiorna in profondità tre aree critiche lasciando invariati il design minimale, il logo ufficiale, il pulsante di arresto/riattivazione completa (`#powerToggleBtn`), tracking Kalman/ByteTrack, semafori, segnaletica e assistente vocale.
 
 ## Novità principali v4.2.0
 

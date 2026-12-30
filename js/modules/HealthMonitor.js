@@ -52,7 +52,7 @@ export class HealthMonitor {
     const video = app.camera.videoEl;
     const track = video?.srcObject?.getVideoTracks?.()[0];
     if (!track || track.readyState === 'ended' || track.muted) return 'camera';
-    if (now - Math.max(app.lastProcessedAt || 0, this.runningSince) > 7000) return 'stall';
+    if (now - Math.max(app.lastProcessedAt || 0, this.runningSince) > 15000) return 'stall';
     const ctx = this.canvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(video, 0, 0, 64, 48);
     const d = ctx.getImageData(0, 0, 64, 48).data;

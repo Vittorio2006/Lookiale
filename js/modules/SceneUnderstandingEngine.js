@@ -71,7 +71,6 @@ export class SceneUnderstandingEngine {
     const q = String(rawQuestion || '').toLowerCase();
     const evaluations = context.evaluations || [];
     const lastOcr = context.lastOcr || '';
-    const pointedEv = context.pointedEvaluation || null;
 
     if (/libero|posso passare|sicuro|strada libera/.test(q)) {
       const redLight = evaluations.find((e) => e.track.metadata?.trafficLight?.state === 'red');
@@ -127,13 +126,6 @@ export class SceneUnderstandingEngine {
 
     if (/letto|scritto|ultimo testo/.test(q)) {
       return lastOcr ? `L'ultimo testo letto è: ${lastOcr}` : 'Non ho ancora letto nessun testo recente.';
-    }
-
-    if (/indic/.test(q)) {
-      if (pointedEv) {
-        return `Stai indicando ${pointedEv.spatial.labelIt}, ${pointedEv.spatial.proximityLabelIt}.`;
-      }
-      return 'Non vedo un dito che indica un oggetto riconosciuto al momento.';
     }
 
     return this.summarize(evaluations);

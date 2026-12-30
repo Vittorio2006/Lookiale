@@ -1,3 +1,4 @@
+import { isEcho } from './TextAssistant.js';
 /** Aiuto a voce: capisce risposte libere e, se non ci riesce, passa a domande sì/no. */
 const TOPICS = [
   { id: 'camminare', ask: 'Camminare?', confirm: 'Vuoi sapere degli avvisi mentre cammini?',
@@ -47,6 +48,7 @@ export class HelpDialog {
 
   _say(text) {
     const gen = ++this.gen;
+    if (this.speech.isSpeaking()) this.speech.cancelAll();
     this.last = text;
     clearTimeout(this.timer);
     this.speech.speak(text, {
@@ -82,7 +84,7 @@ export class HelpDialog {
     // Lo stop vale anche mentre parla: breve, oppure parola che l'app non sta dicendo
     const stop = t.match(CLOSE)?.[0] || (/va bene basta|ok basta/.test(t) ? 'basta' : '');
     if (stop && (all.length <= 3 || !said.has(stop))) return this.close('Va bene.');
-    if (this.speech.isSpeaking() || !isFinal) return;
+    if (!isFinal || (this.speech.isSpeaking() && isEcho(t, spoken, performance.now() - this.speech.lastTextAt))) return;
     // Scarta l'eco, tenendo ciò che segue la fine della domanda
     const tail = t.split(/interessa|sapere altro/)[1];
     if (tail?.trim()) t = tail.trim();

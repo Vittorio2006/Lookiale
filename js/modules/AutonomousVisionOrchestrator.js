@@ -8,7 +8,6 @@
  * 5) Semafori HSV + segnali stradali europei con transizioni di stato
  * 6) OCR autonomo continuo e diretto (TextDetection 24×18 -> omografia/deskew/Sauvola -> lettura immediata senza chiedere permesso)
  * 7) Torcia automatica anticipata con AutoTorchController (AmbientLightSensor + isteresi + anti-automisurazione + probe con backoff)
- * 8) Pointing & Explore automatico (MediaPipe lazy-loaded)
  * 9) Ricerca zero-shot OWL-ViT + Depth Anything V2 su richiesta vocale
  * 10) Wake Lock schermo & arresto completo pulito (torcia spenta prima del rilascio track)
  */
@@ -26,7 +25,6 @@ import { RoadSignEngine } from './RoadSignEngine.js';
 import { regionsOverlapBox } from './TextDetectionEngine.js';
 import { TextRecognitionEngine } from './TextRecognitionEngine.js';
 import { OpenVocabularyEngine } from './OpenVocabularyEngine.js';
-import { PointingGestureEngine } from './PointingGestureEngine.js';
 import { SceneUnderstandingEngine } from './SceneUnderstandingEngine.js';
 import { PerformanceOrchestrator } from './PerformanceOrchestrator.js';
 import { AutoTorchController } from './AutoTorchController.js';
@@ -62,7 +60,6 @@ export class AutonomousVisionOrchestrator {
       enableDepth: DEFAULT_CONFIG.autonomous.enableDepth,
       autoOcr: DEFAULT_CONFIG.autonomous.autoOcr,
       autoTorch: DEFAULT_CONFIG.autonomous.autoTorch,
-      autoPointing: DEFAULT_CONFIG.autonomous.autoPointing,
       autoSceneSummary: DEFAULT_CONFIG.autonomous.autoSceneSummary
     });
     this.settings = this.storage.load();
@@ -88,7 +85,6 @@ export class AutonomousVisionOrchestrator {
     this.roadSigns = new RoadSignEngine();
     this.ocr = new TextRecognitionEngine(DEFAULT_CONFIG.ocr);
     this.openVocab = new OpenVocabularyEngine();
-    this.pointing = new PointingGestureEngine();
     this.scene = new SceneUnderstandingEngine();
     this.perf = new PerformanceOrchestrator(DEFAULT_CONFIG.performance);
     this.autoTorch = new AutoTorchController(DEFAULT_CONFIG.autoTorch);
@@ -141,10 +137,6 @@ export class AutonomousVisionOrchestrator {
 
     this.lastEvaluations = [];
     this.lastTextRegions = [];
-    this.lastPointer = null;
-    this.lastPointedTrackId = null;
-    this.lastSpokenPointedTrackId = null;
-    this.lastPointedAt = 0;
     this.lastCustomMatches = [];
     this.customMatchesUntil = 0;
     this.lastSceneSignature = '';
@@ -154,9 +146,6 @@ export class AutonomousVisionOrchestrator {
     this.torchSupportInfo = { supported: false, reason: 'non_inizializzata' };
     this.lastUnreadableNoticeAt = 0;
 
-    // Auto-pointing lazy init guard
-    this.pointingAttempted = false;
-    this.pointingAvailable = false;
 
     window.addEventListener('resize', () => this.ui.resizeOverlay());
     document.addEventListener('visibilitychange', () => this._handleVisibilityChange());
@@ -215,7 +204,6 @@ export class AutonomousVisionOrchestrator {
     this.lastCustomMatches = [];
     this.customMatchesUntil = 0;
     this.lastSceneSignature = '';
-    this.lastSpokenPointedTrackId = null;
     this.lastUnreadableNoticeAt = 0;
 
     this.ui.setPulseState('boot');
@@ -241,22 +229,25 @@ export class AutonomousVisionOrchestrator {
       this.ui.setPulseState(this.isListening ? 'listening' : 'scanning');
       await this._acquireWakeLock();
 
-      if (!demoMode && this.settings.autoPointing && !this.pointingAttempted) {
-        this._initPointingLazy();
-      }
 
       this.alerts.unlockAudio();
       this.alerts.playCue('ready');
+      if (this.startedBefore) {
+        this.alerts.visionMode = Boolean(this.keepVision);
+        this.alerts.notifyCustom(this.keepVision ? 'Ripreso. Visione artificiale attiva.' : 'Ripreso.', 1);
+      } else {
       this.alerts.notifyCustom(
-        demoMode
-          ? `${APP_META.name} demo attiva.`
-          : `${APP_META.name} attivo.`,
-        1
-      );
-
-      if (!this.alerts.visionMode) {
-        this.alerts.notifyCustom('Per ricevere gli avvisi devi dire: iniziamo con la visione artificiale. Per sapere cosa posso fare, chiedimi: cosa puoi fare?', 1);
+          demoMode
+            ? `${APP_META.name} demo attiva.`
+            : `${APP_META.name} attivo.`,
+          1
+        );
+  
+        if (!this.alerts.visionMode) {
+          this.alerts.notifyCustom('Per ricevere gli avvisi devi dire: iniziamo con la visione artificiale. Per sapere cosa posso fare, chiedimi: cosa puoi fare?', 1);
+        }
       }
+      this.startedBefore = true;
 
       // Carica l'OCR in anticipo, così la prima lettura non aspetta
       if (!isIOS) loadPaddle().catch(() => {}); // su iPhone si risparmia memoria
@@ -271,16 +262,6 @@ export class AutonomousVisionOrchestrator {
       this.ui.setPulseState('alert');
       this.alerts.notifyCustom(msg, 2);
       return false;
-    }
-  }
-
-  async _initPointingLazy() {
-    this.pointingAttempted = true;
-    try {
-      await this.pointing.init();
-      this.pointingAvailable = true;
-    } catch {
-      this.pointingAvailable = false;
     }
   }
 
@@ -309,7 +290,7 @@ export class AutonomousVisionOrchestrator {
     this.autoTorch.stopAmbientSensor();
     this.camera.stop();
     this._releaseWakeLock();
-    this.ui.renderOverlay([], null, null, null, []);
+    this.ui.renderOverlay([], null, []);
     this.ui.setPulseState('boot');
   }
 
@@ -333,6 +314,7 @@ export class AutonomousVisionOrchestrator {
     this.nav.stop();
     this.speech.cancelAll();
     this.alerts.reset();
+    this.keepVision = this.alerts.visionMode;
     this.alerts.visionMode = false;
     this.autoAsk = true;
     this.textAsked = false;
@@ -345,8 +327,6 @@ export class AutonomousVisionOrchestrator {
     this.autoTorch.reset();
     this.lastEvaluations = [];
     this.lastTextRegions = [];
-    this.lastPointer = null;
-    this.lastPointedTrackId = null;
     this.lastCustomMatches = [];
     this.customMatchesUntil = 0;
     this.lastSceneSignature = '';
@@ -358,7 +338,7 @@ export class AutonomousVisionOrchestrator {
     await this.camera.turnOffTorchBeforeStop();
     this.camera.stop();
     this._releaseWakeLock();
-    this.ui.renderOverlay([], null, null, null, []);
+    this.ui.renderOverlay([], null, []);
     this.ui.setPulseState('paused');
     this.ui.setTranscript('', 0);
   }
@@ -491,34 +471,6 @@ export class AutonomousVisionOrchestrator {
 
       this.lastEvaluations = evaluations;
 
-      // 6. Pointing & Explore automatico (senza dichiarare metri non calibrati)
-      this.lastPointer = null;
-      this.lastPointedTrackId = null;
-      if (
-        this.settings.autoPointing &&
-        this.alerts.visionMode && !this.alerts.isQuiet() && !this.nav.active &&
-        this.pointingAvailable &&
-        !this.camera.demoMode &&
-        this.perf.shouldRunPointing(nowMs, DEFAULT_CONFIG.performance.pointingIntervalMs)
-      ) {
-        const pointer = this.pointing.detectPointer(this.videoEl, dims.width, dims.height, nowMs);
-        if (pointer) {
-          this.lastPointer = pointer;
-          const picked = this.pointing.pickTrack(pointer, activeTracks);
-          if (picked) {
-            this.lastPointedTrackId = picked.id;
-            if (picked.id !== this.lastSpokenPointedTrackId || nowMs - this.lastPointedAt > 4500) {
-              this.lastSpokenPointedTrackId = picked.id;
-              this.lastPointedAt = nowMs;
-              const ev = evaluations.find((e) => e.track.id === picked.id);
-              if (ev) {
-                this.alerts.notifyCustom(`Stai indicando ${ev.spatial.labelIt}, ${ev.spatial.proximityLabelIt}.`, 1);
-              }
-            }
-          }
-        }
-      }
-
       // 7. Arbitraggio avvisi prioritari su TUTTE le tracce (massimo 1 annuncio per frame):
       // garantisce che un libro/sedia non oscuri mai un veicolo in avvicinamento o un semaforo cambiato!
       let maxSafetyLevel = 0;
@@ -570,8 +522,6 @@ export class AutonomousVisionOrchestrator {
       const activeCustom = nowMs < this.customMatchesUntil ? this.lastCustomMatches : [];
       this.ui.renderOverlay(
         evaluations,
-        this.lastPointer,
-        this.lastPointedTrackId,
         this.camera.demoMode ? frame : null,
         activeCustom
       );
@@ -1066,22 +1016,10 @@ export class AutonomousVisionOrchestrator {
         this.alerts.notifyCustom(last || 'Nessun messaggio precedente da ripetere.', 1, true);
         break;
       }
-      case 'pointing': {
-        const pointed = this.lastEvaluations.find((e) => e.track.id === this.lastPointedTrackId) || null;
-        const reply = this.scene.answerQuestion('cosa sto indicando', {
-          evaluations: this.lastEvaluations,
-          lastOcr: this.ocr.getLastRead(),
-          pointedEvaluation: pointed
-        });
-        this.alerts.notifyCustom(reply, 2, true);
-        break;
-      }
       case 'question': {
-        const pointed = this.lastEvaluations.find((e) => e.track.id === this.lastPointedTrackId) || null;
-        const reply = this.scene.answerQuestion(intent.query, {
+                const reply = this.scene.answerQuestion(intent.query, {
           evaluations: this.lastEvaluations,
-          lastOcr: this.ocr.getLastRead(),
-          pointedEvaluation: pointed
+          lastOcr: this.ocr.getLastRead()
         });
         this.alerts.notifyCustom(reply, 2, true);
         break;

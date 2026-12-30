@@ -66,3 +66,14 @@ export function splitIntoChunks(text, max = 160) {
   if (current) chunks.push(current);
   return chunks;
 }
+
+/** È la voce dell'app risentita dal microfono? Conta anche QUANDO arriva rispetto a quel punto della frase. */
+export function isEcho(heard, spoken, elapsedMs) {
+  const norm = (t) => (String(t || '').toLowerCase().match(/\p{L}+/gu) || []).join(' ');
+  const h = norm(heard);
+  const s = norm(spoken);
+  const at = h ? s.indexOf(h) : -1;
+  if (at < 0) return false;
+  const expected = (at + h.length) * 63;
+  return elapsedMs > expected - 700 && elapsedMs < expected + 1800;
+}

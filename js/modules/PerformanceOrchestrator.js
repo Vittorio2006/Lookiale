@@ -18,7 +18,6 @@ export class PerformanceOrchestrator {
     this.lastRunAt = 0;
     this.lastTrafficAt = 0;
     this.lastSignAt = 0;
-    this.lastPointingAt = 0;
     this.lastDepthAt = 0;
     this.lastAutoOcrAt = 0;
     this.lastAutoTorchAt = 0;
@@ -67,15 +66,6 @@ export class PerformanceOrchestrator {
   shouldRunRoadSign(nowMs, baseMs = 520) {
     if (nowMs - this.lastSignAt >= (this.powerSaveActive ? baseMs * 2 : baseMs)) {
       this.lastSignAt = nowMs;
-      return true;
-    }
-    return false;
-  }
-
-  shouldRunPointing(nowMs, baseMs = 260) {
-    if (this.powerSaveActive) return false;
-    if (nowMs - this.lastPointingAt >= baseMs) {
-      this.lastPointingAt = nowMs;
       return true;
     }
     return false;
