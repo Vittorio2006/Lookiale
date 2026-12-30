@@ -80,3 +80,6 @@ Ogni funzione, nuova o modificata, deve funzionare sia su Android (Chrome) sia s
 
 ## 4.15.1
 - Oggetti vicini: voce diretta. Bip solo per muri/porte, durante un'altra frase, in navigazione, in lettura (pericoli) e in modalità essenziale.
+
+## 4.18.0
+- Pali: BiSeNetV2 (codice MIT) con pesi addestrati su Cityscapes: **solo uso non commerciale**.

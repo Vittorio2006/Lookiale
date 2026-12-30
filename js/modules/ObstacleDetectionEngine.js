@@ -155,8 +155,8 @@ export class ObstacleDetectionEngine {
     // Solo persone, animali e veicoli si muovono: gli oggetti "si avvicinano" perché cammini tu
     const moves = /^(person|car|truck|bus|motorcycle|bicycle|train|dog|cat|horse|cow|sheep)$/.test(track.className);
     const coming = moves && (/fast_approach|collision/.test(reason) || (level >= OBSTACLE_LEVELS.PERICOLO && spatial.approaching));
-    const near = spatial.proximityZone === PROXIMITY_ZONES.NEAR && !coming ? ', vicino' : '';
-    const phrase = `${label}${coming ? ' in arrivo' : ''} ${spatial.zone}${near}`;
+    const near = spatial.proximityZone === PROXIMITY_ZONES.NEAR && !coming;
+    const phrase = near ? `${label} vicino a te, ${spatial.zone}` : `${label}${coming ? ' in arrivo' : ''} ${spatial.zone}`;
     if (level === OBSTACLE_LEVELS.CRITICO) return `Stop! ${phrase}`;
     return coming ? `Attenzione, ${phrase.charAt(0).toLowerCase()}${phrase.slice(1)}` : phrase;
   }

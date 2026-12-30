@@ -433,6 +433,10 @@ export class AutonomousVisionOrchestrator {
       const walking = this.motion.walking(nowMs);
       const background = flow?.dtSec ? flow.globalMotion.dx / this.opticalFlow.width / flow.dtSec : 0;
       this.lastTracks = activeTracks;
+      // Fermo = nessun passo e la scena non si ingrandisce, per 3 secondi. Nel dubbio non sei fermo
+      const still = walking === false && this.front.expansion(flow, this.opticalFlow.width, this.opticalFlow.height) < 0.08;
+      this.stillSince = still ? this.stillSince || nowMs : 0;
+      const standing = Boolean(this.stillSince) && nowMs - this.stillSince > 3000;
       this.frameWidth = dims.width;
       const evaluations = activeTracks.map((track) => {
         const flowInfo = this.opticalFlow.sampleBoxFlow(track.bbox, dims.width, dims.height);
@@ -448,7 +452,7 @@ export class AutonomousVisionOrchestrator {
         const textOverlaps = this.lastTextRegions.some((r) => regionsOverlapBox(r.bbox, track.bbox));
         // Se cammino io, un veicolo che si ingrandisce non è per forza in movimento
         const vehicle = /^(car|truck|bus|motorcycle|bicycle|train)$/.test(track.className);
-        const parked = vehicle && !isCrossing(track, dims.width, background, nowMs) && walking === true;
+        const parked = vehicle && !isCrossing(track, dims.width, background, nowMs) && !standing;
         if (parked) { sp.approaching = false; sp.fastApproach = false; }
         const ob = this.obstacles.evaluate(track, sp, { textOverlaps });
         if (parked) {

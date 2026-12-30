@@ -175,8 +175,7 @@ export class SpatialAnalyzer {
 
     // Etichetta qualitativa naturale (senza metri fittizi non calibrati!)
     let proximityLabelIt = 'lontano';
-    if (proximityScore >= 0.78) proximityLabelIt = 'molto vicino';
-    else if (proximityZone === PROXIMITY_ZONES.NEAR) proximityLabelIt = 'vicino';
+    if (proximityZone === PROXIMITY_ZONES.NEAR) proximityLabelIt = 'vicino';
     else if (proximityZone === PROXIMITY_ZONES.MID) proximityLabelIt = 'a media distanza';
 
     const approaching = combinedGrowthRate >= this.approachingScaleRate || approachingByFlow;
