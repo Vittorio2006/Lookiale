@@ -105,7 +105,7 @@ export class SceneUnderstandingEngine {
     if (/vicin|distanz|dista|davanti/.test(q)) {
       if (!evaluations.length) return 'Nessun ostacolo rilevato.';
       const nearest = [...evaluations].sort((a, b) => (b.spatial.proximityScore ?? 0) - (a.spatial.proximityScore ?? 0))[0];
-      return `L'elemento più vicino è ${nearest.spatial.labelIt} ${nearest.spatial.zone}, ${nearest.spatial.proximityLabelIt}.`;
+      return `L'elemento più vicino è ${nearest.spatial.labelIt} ${nearest.spatial.zone}.`;
     }
 
     if (/sinistra/.test(q)) {

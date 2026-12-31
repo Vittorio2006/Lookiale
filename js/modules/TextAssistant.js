@@ -75,5 +75,5 @@ export function isEcho(heard, spoken, elapsedMs) {
   const at = h ? s.indexOf(h) : -1;
   if (at < 0) return false;
   const expected = (at + h.length) * 63;
-  return elapsedMs > expected - 700 && elapsedMs < expected + 1800;
+  return elapsedMs > expected * 0.8 - 800 && elapsedMs < expected * 1.2 + 2000;
 }

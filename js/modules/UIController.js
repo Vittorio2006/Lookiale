@@ -199,7 +199,7 @@ export class UIController {
       this.ctx.setLineDash([8, 5]);
       this.ctx.strokeRect(x, y, w, h);
       this.ctx.setLineDash([]);
-      const lbl = `${match.displayLabel || match.className} (${Math.round(match.score * 100)}%)`;
+      const lbl = match.score == null ? match.displayLabel : `${match.displayLabel || match.className} (${Math.round(match.score * 100)}%)`;
       this.ctx.font = '700 13px "Atkinson Hyperlegible", "Plus Jakarta Sans", sans-serif';
       const tw = this.ctx.measureText(lbl).width + 16;
       const ly = Math.max(10, y - 28);

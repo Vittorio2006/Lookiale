@@ -35,6 +35,7 @@ import { agreement, splitIntoChunks } from './TextAssistant.js';
 import { Navigator } from './Navigator.js';
 import { FrontObstacle } from './FrontObstacle.js';
 import { isIOS } from './IOSCompat.js';
+import { StreetGuard } from './StreetGuard.js';
 import { DepthGuard, isFlat } from './DepthGuard.js';
 import { decide } from './Director.js';
 import { HelpDialog } from './HelpDialog.js';
@@ -118,6 +119,10 @@ export class AutonomousVisionOrchestrator {
     setInterval(() => this._flushTorch(), 1000);
     this.front = new FrontObstacle();
     this.motion = new MotionSensor();
+    this.street = new StreetGuard({
+      onPole: (p) => { this.poleX = p.x; this._onDepth(`pole ${p.x < 0.4 ? 'a sinistra' : p.x > 0.6 ? 'a destra' : ''}`.trim()); },
+      onFail: () => this.alerts.notifyCustom('Il riconoscimento dei pali non è disponibile su questo telefono.', 1)
+    });
     this.help = new HelpDialog({ speech: this.speech, onCommand: (intent) => this.handleVoiceIntent(intent) });
     this.depthGuard = new DepthGuard((kind) => this._onDepth(kind));
     this.lastIndoorAt = -1e9;
@@ -430,6 +435,7 @@ export class AutonomousVisionOrchestrator {
       if (activeTracks.some((t) => /^(chair|laptop|keyboard|couch|bed|tv|dining table|refrigerator|toilet|oven|sink|microwave)$/.test(t.className))) {
         this.lastIndoorAt = nowMs;
       }
+      if (!this.camera.demoMode) this.street.update(frame, nowMs);
       const walking = this.motion.walking(nowMs);
       const background = flow?.dtSec ? flow.globalMotion.dx / this.opticalFlow.width / flow.dtSec : 0;
       this.lastTracks = activeTracks;
@@ -438,7 +444,7 @@ export class AutonomousVisionOrchestrator {
       this.stillSince = still ? this.stillSince || nowMs : 0;
       const standing = Boolean(this.stillSince) && nowMs - this.stillSince > 3000;
       this.frameWidth = dims.width;
-      const evaluations = activeTracks.map((track) => {
+      let evaluations = activeTracks.map((track) => {
         const flowInfo = this.opticalFlow.sampleBoxFlow(track.bbox, dims.width, dims.height);
         const sp = this.spatial.analyze(
           track,
@@ -463,12 +469,12 @@ export class AutonomousVisionOrchestrator {
           if (nowMs - (track.parkedSaidAt ?? -1e9) < 30000) ob.shouldAlertAuto = false;
           else if (ob.shouldAlertAuto) track.parkedSaidAt = nowMs;
         }
-        // Ombra scambiata per persona: piatta, in basso e riconosciuta con poca sicurezza
-        const guard = this.depthGuard;
-        if (track.className === 'person' && (track.score ?? 1) < 0.75 && guard.map && nowMs - guard.mapAt < 2500) {
-          const [x, y, w, h] = track.bbox;
-          const box = [x / dims.width, y / dims.height, (x + w) / dims.width, (y + h) / dims.height];
-          if (box[3] > 0.7 && isFlat(guard.map, box)) ob.shouldAlertAuto = false;
+        if (track.className === 'person') {
+          track.seenAt ||= nowMs;
+          const shadow = this.street.isShadow(track.bbox, nowMs);
+          track.notPerson = shadow === true;
+          // Appena comparsa e incerta: un attimo per verificare prima di annunciarla
+          if (shadow === null && this.street.busy && (track.score ?? 1) < 0.8 && nowMs - track.seenAt < 2500) ob.shouldAlertAuto = false;
         }
         return { track, spatial: sp, obstacle: ob };
       }).sort((a, b) => b.obstacle.priorityScore - a.obstacle.priorityScore);
@@ -527,7 +533,7 @@ export class AutonomousVisionOrchestrator {
       this.ui.renderOverlay(
         evaluations,
         this.camera.demoMode ? frame : null,
-        activeCustom
+        [...((activeCustom) || []), ...this.street.boxes(nowMs)]
       );
 
       this.perf.recordLatency(performance.now() - t0);
@@ -568,6 +574,7 @@ export class AutonomousVisionOrchestrator {
         toggleTorch: (on) => this.camera.toggleTorch(this.torchOverride === 'auto' ? on : this.torchOverride === 'on'),
         sampleAmbientOnce: () => this.camera.sampleFreshFrameStats()
       });
+      evaluations = evaluations.filter((e) => !e.track.notPerson);
       this.probing = false;
       if (this.torchOverride !== 'auto') return;
       if (probe.outcome === 'turned_off') {
@@ -864,7 +871,7 @@ export class AutonomousVisionOrchestrator {
     if (this.reading) { this.alerts.beep(6, 0, true); return; }
     const now = performance.now();
     if (kind.startsWith('pole')) {
-      const x = this.depthGuard.poleX * this.frameWidth;
+      const x = (this.street.crop.x + this.poleX * this.street.crop.w);
       // Una persona in piedi è stretta e verticale: non è un palo
       if ((this.lastTracks || []).some((t) => t.className === 'person' && x >= t.bbox[0] && x <= t.bbox[0] + t.bbox[2])) return;
       if (now - (this.poleSaidAt || -1e9) < 8000) return;

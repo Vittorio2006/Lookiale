@@ -139,7 +139,15 @@ export class VoiceAssistantManager {
       if (spoken.trim()) {
         const heard = String(latest[0]?.transcript || '').trim().toLowerCase();
         if (!this.isReading()) {
-          if (!latest.isFinal || heard.split(/\s+/).length > 9) return;
+          const fixed = heard.match(/(iniziamo con la |attiva (la )?)visione artificiale|cosa (mi )?(puoi|sai) fare|(accendi|spegni) (la )?torcia/)?.[0];
+          if (fixed && !isEcho(fixed, spoken, this.spokenElapsed?.() ?? 0)) {
+            if (performance.now() - (this.fired?.[fixed] ?? -1e9) < 6000) return;
+            (this.fired ||= {})[fixed] = performance.now();
+            this.onInterrupt?.();
+            this.onIntent?.(this.parseIntent(fixed));
+            return;
+          }
+          if (fixed || !latest.isFinal || heard.split(/\s+/).length > 9) return;
           const command = this.parseIntent(heard);
           if (command && command.type !== 'pause' && !isEcho(heard, spoken, this.spokenElapsed?.() ?? 0)) {
             this.onInterrupt?.();

@@ -154,6 +154,12 @@ class LookialeAutonomousApp {
       // Richiesta della posizione anche al primo tocco (alcuni telefoni la mostrano solo così)
       if (!this.locationAsked) { this.locationAsked = true; askLocation(); }
       this.orchestrator.help.close();
+      // Un tocco mentre parla lo zittisce, così può ascoltarti
+      if (!this.orchestrator.reading && this.orchestrator.speech.isSpeaking()) {
+        this.orchestrator.speech.cancelAll();
+        this.voice.resumeAfterSpeech();
+        return;
+      }
       // Un tocco durante la lettura la ferma
       if (this.orchestrator.reading) {
         this.orchestrator.stopReading();

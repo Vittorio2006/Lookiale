@@ -31,16 +31,6 @@ export class DepthGuard {
     this.canvas = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
   }
 
-  /** Ritaglio 3:4 come si aspetta il modello stradale. */
-  _street(frame) {
-    this.streetCanvas ||= Object.assign(document.createElement('canvas'), { width: 384, height: 512 });
-    const ctx = this.streetCanvas.getContext('2d', { willReadFrequently: true });
-    const w = Math.min(frame.width, frame.height * 0.75);
-    const h = Math.min(frame.height, frame.width / 0.75);
-    ctx.drawImage(frame, (frame.width - w) / 2, (frame.height - h) / 2, w, h, 0, 0, 384, 512);
-    return ctx.getImageData(0, 0, 384, 512).data;
-  }
-
   update(frame, now) {
     if (this.failed || this.busy || now - this.sentAt < 900) return;
     if (!this.worker) {
@@ -53,11 +43,6 @@ export class DepthGuard {
         this.map = data.map;
         this.mapAt = performance.now();
         const kind = classifyDepth(data.columns);
-        if (data.pole != null && !kind) {
-          const side = data.pole < 0.4 ? 'a sinistra' : data.pole > 0.6 ? 'a destra' : '';
-          this.poleX = data.pole;
-          this.onResult(`pole ${side}`.trim());
-        }
         // Un risultato vecchio non vale più
         if (performance.now() - this.sentAt < 3000) this.onResult(kind && kind === this.last ? kind : null);
         this.last = kind;
@@ -68,9 +53,6 @@ export class DepthGuard {
     const { data } = ctx.getImageData(0, 0, 256, 256);
     this.busy = true;
     this.sentAt = now;
-    // Un fotogramma sì e uno no si cercano anche i pali
-    this.count = (this.count || 0) + 1;
-    const street = this.count % 2 ? this._street(frame) : null;
-    this.worker.postMessage({ rgba: data, street }, street ? [data.buffer, street.buffer] : [data.buffer]);
+    this.worker.postMessage({ rgba: data }, [data.buffer]);
   }
 }
