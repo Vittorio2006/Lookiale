@@ -249,7 +249,7 @@ export class AutonomousVisionOrchestrator {
         );
   
         if (!this.alerts.visionMode) {
-          this.alerts.notifyCustom('Per ricevere gli avvisi devi dire: iniziamo con la visione artificiale. Per sapere cosa posso fare, chiedimi: cosa puoi fare?', 1);
+          this.alerts.notifyCustom('Per ricevere gli avvisi devi dire iniziamo con la visione artificiale. Per sapere cosa posso fare, chiedimi cosa puoi fare?', 1);
         }
       }
       this.startedBefore = true;
@@ -435,6 +435,7 @@ export class AutonomousVisionOrchestrator {
       if (activeTracks.some((t) => /^(chair|laptop|keyboard|couch|bed|tv|dining table|refrigerator|toilet|oven|sink|microwave)$/.test(t.className))) {
         this.lastIndoorAt = nowMs;
       }
+      if (flow) this.street.shift((flow.globalMotion.dx * frame.width) / this.opticalFlow.width);
       if (!this.camera.demoMode) this.street.update(frame, nowMs, this.motion.roll());
       const walking = this.motion.walking(nowMs);
       const background = flow?.dtSec ? flow.globalMotion.dx / this.opticalFlow.width / flow.dtSec : 0;
@@ -871,7 +872,7 @@ export class AutonomousVisionOrchestrator {
     if (this.reading) { this.alerts.beep(6, 0, true); return; }
     const now = performance.now();
     if (kind.startsWith('pole')) {
-      const x = (this.street.crop.x + this.poleX * this.street.crop.w);
+      const x = this.poleX * this.frameWidth;
       // Una persona in piedi è stretta e verticale: non è un palo
       if ((this.lastTracks || []).some((t) => t.className === 'person' && x >= t.bbox[0] && x <= t.bbox[2])) return;
       this.alerts.beep(6, 0, true);

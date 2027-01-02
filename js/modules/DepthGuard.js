@@ -32,7 +32,7 @@ export class DepthGuard {
   }
 
   update(frame, now) {
-    if (this.failed || this.busy || now - this.sentAt < 900) return;
+    if (this.failed || this.busy || now - this.sentAt < 1500) return;
     if (!this.worker) {
       this.worker = new Worker(new URL('./depth.worker.js', import.meta.url), { type: 'module' });
       this.worker.onerror = () => { this.failed = true; this.ready = false; };

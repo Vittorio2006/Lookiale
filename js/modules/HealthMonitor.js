@@ -1,6 +1,6 @@
 /** Avvisa quando l'app non "vede" davvero e salva i file esterni per l'uso senza internet. */
 const HOSTS = /^https:\/\/(cdn\.jsdelivr\.net|storage\.googleapis\.com)\//;
-const OCR_FILES = ['paddle.js', 'ort-loader.js', 'ort-wasm-simd-threaded.wasm', 'PP-OCRv6_det_small.onnx', 'PP-OCRv6_rec_small.onnx', 'dict.txt', 'depth.onnx', 'road2.onnx', 'leaflet.js', 'leaflet.css', 'protomaps-leaflet.js'];
+const OCR_FILES = ['paddle.js', 'ort-loader.js', 'ort-wasm-simd-threaded.wasm', 'PP-OCRv6_det_small.onnx', 'PP-OCRv6_rec_small.onnx', 'dict.txt', 'depth.onnx', 'road3.onnx', 'leaflet.js', 'leaflet.css', 'protomaps-leaflet.js'];
 
 const PROBLEMS = {
   model: [0, 'Attenzione: il riconoscimento degli ostacoli non è disponibile. Non fare affidamento sugli avvisi.'],
@@ -19,8 +19,8 @@ export class HealthMonitor {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { this.hiddenAt = Date.now(); return; }
       app.lastProcessedAt = performance.now();
-      if (app.running && app.alerts.visionMode && this.hiddenAt && Date.now() - this.hiddenAt > 3000) {
-        app.alerts.notifyCustom('Il rilevamento era in pausa. Ora riparte.', 2, true);
+      if (app.running && app.alerts.visionMode && this.hiddenAt && Date.now() - this.hiddenAt > 20000) {
+        app.alerts.notifyCustom('Lo schermo si era spento. Riparto.', 2, true);
       }
     });
     window.addEventListener('offline', () => {
@@ -73,6 +73,11 @@ export class HealthMonitor {
       if (!navigator.onLine) this._alertsWithoutVoice();
     }
     const kind = this._detect(now);
+    // Fotocamera persa (chiamata, altra app): la riapre da sola
+    if (kind === 'camera' && now - (this.cameraRetryAt || 0) > 8000) {
+      this.cameraRetryAt = now;
+      app.camera.start().catch(() => {});
+    }
     if (kind !== this.kind) {
       if (!kind && this.announced) app.alerts.notifyCustom('Ora vedo di nuovo.', 2, true);
       if (!kind) this.announced = false;

@@ -7,17 +7,17 @@ self.onmessage = async ({ data: rgba }) => {
   try {
     ort.env.wasm.wasmPaths = { mjs: `${LIB}ort-loader.js`, wasm: `${LIB}ort-wasm-simd-threaded.wasm` };
     ort.env.wasm.numThreads = 1;
-    session ||= await ort.InferenceSession.create(`${LIB}road2.onnx`, { executionProviders: ['wasm'] });
-    const size = 384 * 512;
+    session ||= await ort.InferenceSession.create(`${LIB}road3.onnx`, { executionProviders: ['wasm'] });
+    const size = 256 * 448;
     const input = new Float32Array(3 * size);
     const mean = [0.3257, 0.369, 0.3223];
     const std = [0.2112, 0.2148, 0.2115];
     for (let i = 0; i < size; i += 1) for (let c = 0; c < 3; c += 1) input[c * size + i] = (rgba[i * 4 + c] / 255 - mean[c]) / std[c];
-    const out = await session.run({ x: new ort.Tensor('float32', input, [1, 3, 512, 384]) });
+    const out = await session.run({ x: new ort.Tensor('float32', input, [1, 3, 448, 256]) });
     const seg = out.y.data;
-    const W = 192; const H = 256;
+    const W = 128; const H = 224;
     const raw = new Uint8Array(W * H);
-    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) raw[y * W + x] = out.p.data[y * 2 * 384 + x * 2] > 64 ? 1 : 0;
+    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) raw[y * W + x] = out.p.data[y * 2 * 256 + x * 2] > 64 ? 1 : 0;
     // Chiude le piccole interruzioni verticali
     const mask = raw.slice();
     for (let i = W; i < W * (H - 2); i += 1) if (!raw[i] && raw[i - W] && (raw[i + W] || raw[i + 2 * W])) mask[i] = 1;
@@ -39,10 +39,10 @@ self.onmessage = async ({ data: rgba }) => {
         }
       }
       const w = x2 - x1 + 1; const h = y2 - y1 + 1;
-      if (h >= 30 && h >= 1.6 * w) poles.push({ x1: x1 * 2, x2: x2 * 2 + 1, y1: y1 * 2, y2: y2 * 2 + 1 });
+      if (h >= 26 && h >= 1.6 * w) poles.push({ x1: x1 * 2, x2: x2 * 2 + 1, y1: y1 * 2, y2: y2 * 2 + 1 });
     }
-    const map = new Uint8Array(96 * 128);
-    for (let i = 0; i < map.length; i += 1) map[i] = seg[(Math.floor(i / 96) * 4 + 2) * 384 + (i % 96) * 4 + 2];
+    const map = new Uint8Array(64 * 112);
+    for (let i = 0; i < map.length; i += 1) map[i] = seg[(Math.floor(i / 64) * 4 + 2) * 256 + (i % 64) * 4 + 2];
     self.postMessage({ poles, map }, [map.buffer]);
   } catch (err) {
     self.postMessage({ error: String(err?.message || err) });

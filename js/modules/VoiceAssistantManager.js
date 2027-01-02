@@ -1,4 +1,4 @@
-import { isEcho } from './TextAssistant.js';
+import { isEcho, isPhraseEcho } from './TextAssistant.js';
 /**
  * Lookiale v4.1.0 — VoiceAssistantManager
  * Ascolto continuo hands-free in italiano (Web Speech API SpeechRecognition).
@@ -101,6 +101,7 @@ export class VoiceAssistantManager {
       const results = event.results;
       if (!results || !results.length) return;
       const latest = results[results.length - 1];
+      this.onHeard?.(String(latest[0]?.transcript || ''));
       // Durante l'aiuto le risposte le interpreta il dialogo
       if (this.dialog?.active) {
         this.heardAt = performance.now();
@@ -140,7 +141,7 @@ export class VoiceAssistantManager {
         const heard = String(latest[0]?.transcript || '').trim().toLowerCase();
         if (!this.isReading()) {
           const fixed = heard.match(/(iniziamo con la |attiva (la )?)visione artificiale|cosa (mi )?(puoi|sai) fare|(accendi|spegni) (la )?torcia/)?.[0];
-          if (fixed && !isEcho(fixed, spoken, this.spokenElapsed?.() ?? 0)) {
+          if (fixed && !isPhraseEcho(heard, spoken, fixed)) {
             if (performance.now() - (this.fired?.[fixed] ?? -1e9) < 6000) return;
             (this.fired ||= {})[fixed] = performance.now();
             this.onInterrupt?.();
@@ -230,9 +231,9 @@ export class VoiceAssistantManager {
     if (level) return { type: 'verbosity', level: level === 'dettagliat' ? 'dettagliata' : level };
     if (/meno parole|parla meno/.test(t)) return { type: 'verbosity', level: 'essenziale' };
     // Modalità visione artificiale (avvisi vocali e vibrazione)
-    if (/visione artificiale/.test(t) || /(ferma|disattiva|spegni|basta) (con )?gli avvisi/.test(t)) {
-      return { type: 'vision', enabled: !/(disattiva|spegni|ferm|basta|stop|chiudi|termina)/.test(t) };
-    }
+    // Si disattiva solo con una frase precisa: rumori ed eco non bastano
+    if (/^(ok |per favore )?(disattiva|spegni|ferma|basta|stop|chiudi|termina)( con)? (la )?(visione artificiale|gli avvisi)$/.test(t)) return { type: 'vision', enabled: false };
+    if (/visione artificiale/.test(t) && !/(disattiva|spegni|ferm|basta|stop|chiudi|termina)/.test(t)) return { type: 'vision', enabled: true };
     // Stop lettura
     if (/non (me )?(lo |la )?legger|(ferm\w*|basta|stop|interrompi|smetti)\b.*\b(lettura|leggere)/.test(t)) {
       return { type: 'stopReading', forever: /non (me )?(lo |la )?legger/.test(t) };
@@ -309,9 +310,6 @@ export class VoiceAssistantManager {
       return { type: 'camera' };
     }
     if (/^(fermati|stop|arresta)$/.test(t)) return { type: 'stop' };
-    if (/^(metti (lookiale )?in pausa|pausa lookiale)$/.test(t)) {
-      return { type: 'pause' };
-    }
     if (/^(riprendi|continua|riparti)$/.test(t)) {
       return { type: 'resume' };
     }

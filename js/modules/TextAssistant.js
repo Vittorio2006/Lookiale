@@ -77,3 +77,13 @@ export function isEcho(heard, spoken, elapsedMs) {
   const expected = (at + h.length) * 63;
   return elapsedMs > expected * 0.8 - 800 && elapsedMs < expected * 1.2 + 2000;
 }
+
+/** Per le frasi-comando: è eco solo se arriva insieme alla parola che l'app dice subito prima. */
+export function isPhraseEcho(heard, spoken, phrase) {
+  const norm = (t) => (String(t || '').toLowerCase().match(/\p{L}+/gu) || []).join(' ');
+  const s = norm(spoken);
+  const p = norm(phrase);
+  const at = s.indexOf(p);
+  const before = at > 0 ? s.slice(0, at).trim().split(' ').pop() : '';
+  return Boolean(before) && norm(heard).includes(`${before} ${p}`);
+}

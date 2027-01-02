@@ -60,6 +60,15 @@ class LookialeAutonomousApp {
     this.navUI = new NavUI(this.orchestrator.nav);
     this.health = new HealthMonitor(this.orchestrator);
     this.orchestrator.userSpeaking = () => performance.now() - (this.voice.heardAt ?? -1e9) < 2500;
+    // Mostra cosa arriva dal microfono: serve a capire se ti sente
+    const heard = Object.assign(document.createElement('div'), { id: 'heardText' });
+    heard.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(heard);
+    this.voice.onHeard = (text) => {
+      heard.textContent = `Sento: ${text.slice(-70)}`;
+      clearTimeout(this.heardTimer);
+      this.heardTimer = setTimeout(() => { heard.textContent = ''; }, 4000);
+    };
     this.voice.dialog = this.orchestrator.help;
     this.voice.spokenElapsed = () => performance.now() - this.orchestrator.speech.lastTextAt;
     this.voice.onInterrupt = () => { if (this.orchestrator.speech.isSpeaking()) this.orchestrator.speech.cancelAll(); };
