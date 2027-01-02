@@ -1,6 +1,6 @@
 /** Avvisa quando l'app non "vede" davvero e salva i file esterni per l'uso senza internet. */
 const HOSTS = /^https:\/\/(cdn\.jsdelivr\.net|storage\.googleapis\.com)\//;
-const OCR_FILES = ['paddle.js', 'ort-loader.js', 'ort-wasm-simd-threaded.wasm', 'PP-OCRv6_det_small.onnx', 'PP-OCRv6_rec_small.onnx', 'dict.txt', 'depth.onnx', 'road.onnx', 'leaflet.js', 'leaflet.css', 'protomaps-leaflet.js'];
+const OCR_FILES = ['paddle.js', 'ort-loader.js', 'ort-wasm-simd-threaded.wasm', 'PP-OCRv6_det_small.onnx', 'PP-OCRv6_rec_small.onnx', 'dict.txt', 'depth.onnx', 'road2.onnx', 'leaflet.js', 'leaflet.css', 'protomaps-leaflet.js'];
 
 const PROBLEMS = {
   model: [0, 'Attenzione: il riconoscimento degli ostacoli non è disponibile. Non fare affidamento sugli avvisi.'],

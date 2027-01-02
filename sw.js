@@ -4,7 +4,7 @@
  * Non intercetta le chiamate verso CDN esterne dei modelli AI.
  */
 
-const CACHE_NAME = 'lookiale-shell-v4.19.0';
+const CACHE_NAME = 'lookiale-shell-v4.20.0';
 const APP_SHELL = [
   './',
   './index.html',

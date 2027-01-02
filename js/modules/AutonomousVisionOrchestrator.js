@@ -435,7 +435,7 @@ export class AutonomousVisionOrchestrator {
       if (activeTracks.some((t) => /^(chair|laptop|keyboard|couch|bed|tv|dining table|refrigerator|toilet|oven|sink|microwave)$/.test(t.className))) {
         this.lastIndoorAt = nowMs;
       }
-      if (!this.camera.demoMode) this.street.update(frame, nowMs);
+      if (!this.camera.demoMode) this.street.update(frame, nowMs, this.motion.roll());
       const walking = this.motion.walking(nowMs);
       const background = flow?.dtSec ? flow.globalMotion.dx / this.opticalFlow.width / flow.dtSec : 0;
       this.lastTracks = activeTracks;
@@ -873,8 +873,9 @@ export class AutonomousVisionOrchestrator {
     if (kind.startsWith('pole')) {
       const x = (this.street.crop.x + this.poleX * this.street.crop.w);
       // Una persona in piedi è stretta e verticale: non è un palo
-      if ((this.lastTracks || []).some((t) => t.className === 'person' && x >= t.bbox[0] && x <= t.bbox[0] + t.bbox[2])) return;
-      if (now - (this.poleSaidAt || -1e9) < 8000) return;
+      if ((this.lastTracks || []).some((t) => t.className === 'person' && x >= t.bbox[0] && x <= t.bbox[2])) return;
+      this.alerts.beep(6, 0, true);
+      if (now - (this.poleSaidAt || -1e9) < 6000) return;
       this.poleSaidAt = now;
       this.alerts.triggerHaptic(2);
       this.alerts.notifyCustom(`Attenzione, palo davanti${kind.slice(4)}.`, 3, true);
